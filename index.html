@@ -68,9 +68,11 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
           </svg>
           <input type="text" id="searchInput" placeholder="Search contacts" class="bg-transparent text-white placeholder-gray-400 text-sm sm:text-base focus:outline-none w-full">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-teal-600 text-white font-bold flex items-center justify-center text-xs sm:text-sm ml-2 shrink-0">
+          
+          <!-- Clickable User Avatar Button -->
+          <button id="userAvatarBtn" title="Change User Name" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-teal-600 hover:bg-teal-500 active:scale-95 transition-all text-white font-bold flex items-center justify-center text-xs sm:text-sm ml-2 shrink-0 cursor-pointer shadow">
             A
-          </div>
+          </button>
         </div>
       </div>
 
@@ -84,16 +86,6 @@
           <div class="flex space-x-3 text-gray-400">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg>
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></svg>
-          </div>
-        </div>
-
-        <div class="bg-[#1f2125] rounded-2xl p-3 sm:p-4 flex items-center space-x-3 sm:space-x-4 border border-gray-800/40">
-          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gray-700 flex items-center justify-center text-gray-300 font-medium text-sm sm:text-base shrink-0">
-            Me
-          </div>
-          <div class="flex-1">
-            <div class="text-[11px] sm:text-xs text-gray-400">Your info</div>
-            <div class="text-sm sm:text-base font-medium text-white">My Profile</div>
           </div>
         </div>
 
@@ -123,6 +115,25 @@
         </button>
       </div>
 
+    </div>
+
+    <!-- ==================== MODAL: CHANGE USER NAME ==================== -->
+    <div id="userNameModal" class="fixed inset-0 z-30 bg-black/75 backdrop-blur-sm flex items-center justify-center px-4 opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="bg-[#282a2f] border border-gray-700/70 rounded-3xl p-6 w-full max-w-sm shadow-2xl transform scale-95 transition-transform duration-200" id="userNameModalCard">
+        <h3 class="text-lg font-medium text-white mb-1">Who's calling?</h3>
+        <p class="text-xs text-gray-400 mb-4">Enter your name to update the profile icon.</p>
+        
+        <input type="text" id="userNameInput" placeholder="Enter your name" maxlength="24" class="w-full bg-[#1f2125] text-white placeholder-gray-500 border border-gray-700 focus:border-teal-500 rounded-xl px-4 py-3 text-sm focus:outline-none mb-5">
+        
+        <div class="flex justify-end space-x-2">
+          <button id="cancelNameBtn" class="px-4 py-2 rounded-full text-sm font-medium text-teal-400 hover:bg-teal-400/10 transition-colors">
+            Cancel
+          </button>
+          <button id="saveNameBtn" class="px-5 py-2 rounded-full text-sm font-medium bg-teal-600 hover:bg-teal-500 text-white transition-colors shadow">
+            Save
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- ==================== SCREEN 2: ACTIVE CALL SCREEN ==================== -->
@@ -269,6 +280,60 @@
     const callStatusEl = document.getElementById('callStatus');
     const callTimerEl = document.getElementById('callTimer');
     const endCallBtn = document.getElementById('endCallBtn');
+
+    // User Avatar & Name Modal Elements
+    const userAvatarBtn = document.getElementById('userAvatarBtn');
+    const userNameModal = document.getElementById('userNameModal');
+    const userNameModalCard = document.getElementById('userNameModalCard');
+    const userNameInput = document.getElementById('userNameInput');
+    const cancelNameBtn = document.getElementById('cancelNameBtn');
+    const saveNameBtn = document.getElementById('saveNameBtn');
+
+    // Load saved user name from localStorage
+    function loadUserAvatar() {
+      const savedName = localStorage.getItem('callFriendsUserName') || 'Alex';
+      userAvatarBtn.textContent = savedName.trim().charAt(0).toUpperCase() || 'A';
+      userNameInput.value = localStorage.getItem('callFriendsUserName') || '';
+    }
+
+    function openNameModal() {
+      userNameInput.value = localStorage.getItem('callFriendsUserName') || '';
+      userNameModal.classList.replace('opacity-0', 'opacity-100');
+      userNameModal.classList.replace('pointer-events-none', 'pointer-events-auto');
+      userNameModalCard.classList.replace('scale-95', 'scale-100');
+      setTimeout(() => userNameInput.focus(), 100);
+    }
+
+    function closeNameModal() {
+      userNameModal.classList.replace('opacity-100', 'opacity-0');
+      userNameModal.classList.replace('pointer-events-auto', 'pointer-events-none');
+      userNameModalCard.classList.replace('scale-100', 'scale-95');
+    }
+
+    function saveUserName() {
+      const name = userNameInput.value.trim();
+      if (name.length > 0) {
+        localStorage.setItem('callFriendsUserName', name);
+        userAvatarBtn.textContent = name.charAt(0).toUpperCase();
+      } else {
+        localStorage.removeItem('callFriendsUserName');
+        userAvatarBtn.textContent = 'A';
+      }
+      closeNameModal();
+    }
+
+    userAvatarBtn.addEventListener('click', openNameModal);
+    cancelNameBtn.addEventListener('click', closeNameModal);
+    saveNameBtn.addEventListener('click', saveUserName);
+    userNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveUserName();
+      if (e.key === 'Escape') closeNameModal();
+    });
+    userNameModal.addEventListener('click', (e) => {
+      if (e.target === userNameModal) closeNameModal();
+    });
+
+    loadUserAvatar();
 
     function updateClock() {
       const now = new Date();
